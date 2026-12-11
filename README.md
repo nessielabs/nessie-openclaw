@@ -62,6 +62,25 @@ The Nessie backend remains authoritative for access control. The API key maps
 to a Nessie user server-side and each MCP request is still checked against the
 user's Pro/trial entitlement.
 
+### Profiles and configuration files
+
+Run both setup steps and the status check with the same profile. For example:
+
+```bash
+openclaw --profile work nessie init --email user@example.com
+openclaw --profile work nessie init --email user@example.com --code 123456
+openclaw --profile work nessie status
+```
+
+OpenClaw reads and updates the active configuration, including JSON5. Its
+writer may reformat the file and remove comments. Older versions may omit
+`configPath` from the result. If setup reports a configuration error, check
+the selected profile with `openclaw --profile work config file` before retrying.
+
+The optional `--config <path>` on either Nessie command directly targets a
+standalone JSON file, overriding profile selection. Omit it for OpenClaw's
+native JSON5 and include handling.
+
 ## Agent Behavior
 
 The bundled skill teaches OpenClaw to:
@@ -89,4 +108,7 @@ openclaw plugins update @nessielabs/nessie-openclaw
 
 ```bash
 npm run validate
+npm exec --yes --ignore-scripts --package=openclaw@2026.12.8 -- node --test test/profile.test.js
 ```
+
+The CLI test uses temporary profiles and simulated OTP and MCP responses.

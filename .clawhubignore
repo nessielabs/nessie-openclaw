@@ -16,3 +16,6 @@ reports/
 
 # The ignore file itself
 .clawhubignore
+
+# Local CLI fixtures only
+test/
