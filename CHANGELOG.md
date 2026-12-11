@@ -4,6 +4,12 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.53 - 2026-12-03
+
+- Skill: add a "Creating Signals" section and document `nessie_signal_list`, `nessie_signal_preview`, `nessie_signal_create`, and `nessie_signal_retire`: reuse an existing signal when one fits, preview a definition on a few of the user's nodes, create it once the user agrees, and ask before overriding a built-in signal or retiring one.
+- Skill: add iMessage and SMS to imported messaging, with the `text_message`, `text_conversation`, and `text_contact` kinds for `nessie_query`. `nessie_cat` shows each message's send time as `[sent] Sender: text`, and listing a chat or thread returns its messages newest first with an `offset` column to pass to `nessie_cat` for reading a long chat from that message.
+- Skill: list Hermes profiles as shareable with `nessie_sharing_add`, with Viewer access and scope `all` only, like ChatGPT Projects.
+
 ## 0.1.52 - 2026-10-22
 
 - Skill: document `startedFrom`, `startedSessions`, and `startedSessionCount` on a session's `nessie_stat`: when resuming or taking over a started session, read its `startedFrom` session for the original brief and decisions, and from a parent, follow `startedSessions` to the work it handed off, such as Claude Desktop side sessions and forks.
