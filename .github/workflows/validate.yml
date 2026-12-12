@@ -18,6 +18,10 @@ jobs:
         with:
           persist-credentials: false
 
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+
       - name: Install dependencies
         run: npm ci
 
@@ -99,6 +103,7 @@ jobs:
       - name: Smoke-test MCP config merge
         run: |
           node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
           import fs from "node:fs/promises";
           import os from "node:os";
           import path from "node:path";
@@ -150,7 +155,9 @@ jobs:
           }, null, 2));
 
           const originalFetch = globalThis.fetch;
+          let requests = 0;
           globalThis.fetch = async (url, init = {}) => {
+            requests++;
             const body = JSON.parse(init.body || "{}");
             const result = String(url).endsWith("/auth/otp/verify")
               ? { api_key: "sk_nes_v1_rotated" }
@@ -183,12 +190,15 @@ jobs:
             },
           });
           await cliRegistrar({ program });
-          await program.children.get("nessie").children.get("init").actionFn({
-            email: "user@example.com",
-            code: "123456",
-            config: configPath,
-            json: true,
-          });
+          const init = program.children.get("nessie").children.get("init").actionFn;
+          const opts = { email: "user@example.com", code: "123456", json: true };
+          const invalid = path.join(tmpDir, "invalid.json");
+          await fs.writeFile(invalid, "{");
+          await assert.rejects(init(opts), /active OpenClaw config/);
+          await assert.rejects(init({ ...opts, config: invalid }), /not valid JSON/);
+          assert.equal(await fs.readFile(invalid, "utf8"), "{");
+          assert.equal(requests, 0, "invalid config must not consume a code");
+          await init({ ...opts, config: configPath });
           globalThis.fetch = originalFetch;
 
           const config = JSON.parse(await fs.readFile(configPath, "utf8"));
@@ -205,7 +215,14 @@ jobs:
           if (server.headers.Authorization !== "Bearer sk_nes_v1_rotated") {
             throw new Error("Authorization header was not rotated");
           }
+          await fs.rm(tmpDir, { recursive: true });
           NODE
+
+      - name: Test active profile with the oldest supported OpenClaw CLI
+        run: npm exec --yes --ignore-scripts --package=openclaw@2026.4.25 -- node --test test/profile.test.js
+
+      - name: Test active profile with the OpenClaw CLI
+        run: npm exec --yes --ignore-scripts --package=openclaw@2026.12.8 -- node --test test/profile.test.js
 
       - name: Dry-run package
         run: npm pack --dry-run

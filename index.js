@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const PLUGIN_ID = "nessie-openclaw";
-const PLUGIN_VERSION = "0.1.53";
+const PLUGIN_VERSION = "0.1.54";
 const MCP_SERVER_NAME = "nessie";
 const DEFAULT_MCP_ENDPOINT = "https://mcp.nessielabs.com/mcp?client=openclaw";
 const DEFAULT_SETUP_BASE_URL = "https://nessie-notes-go-843813578359.us-west1.run.app";
@@ -11,7 +11,7 @@ const REQUEST_TIMEOUT_MS = 20_000;
 function registerNessieCli(api) {
   if (typeof api.registerCli !== "function") {
     api.logger?.warn?.(`${PLUGIN_ID}: OpenClaw plugin API does not expose registerCli; Nessie setup commands were not registered.`);
-    return false;
+    return;
   }
 
   api.registerCli(async ({ program }) => {
@@ -27,7 +27,7 @@ function registerNessieCli(api) {
       .option("--config <path>", "OpenClaw config path")
       .option("--json", "Print machine-readable JSON")
       .action(async (opts) => {
-        await handleNessieInit(opts);
+        await handleNessieInit(opts, api.runtime?.config);
       });
 
     command
@@ -36,7 +36,7 @@ function registerNessieCli(api) {
       .option("--config <path>", "OpenClaw config path")
       .option("--json", "Print machine-readable JSON")
       .action(async (opts) => {
-        await handleNessieStatus(opts);
+        await handleNessieStatus(opts, api.runtime?.config);
       });
   }, {
     commands: ["nessie"],
@@ -46,10 +46,9 @@ function registerNessieCli(api) {
       hasSubcommands: true,
     }],
   });
-  return true;
 }
 
-async function handleNessieInit(opts) {
+async function handleNessieInit(opts, runtimeConfig) {
   const email = normalizeEmail(opts.email);
   const code = normalizeOtpCode(opts.code);
   const codeWasProvided = typeof opts.code !== "undefined";
@@ -64,6 +63,8 @@ async function handleNessieInit(opts) {
   if (code && !/^\d{6}$/.test(code)) {
     throw new Error("Nessie OTP codes must be 6 digits.");
   }
+  // Check the destination before requesting or redeeming a one-time code.
+  const target = await openConfig(opts.config, runtimeConfig);
   if (!code) {
     await postSetupJson(`${baseUrl}/auth/otp/start`, {
       email,
@@ -72,7 +73,7 @@ async function handleNessieInit(opts) {
     printResult(opts, {
       connected: false,
       status: "otp_sent",
-      message: "Check your email for a 6-digit code, then run `openclaw nessie init --email <email> --code <code>`.",
+      message: "Check your email for a 6-digit code, then repeat the same command with --code <code>.",
       email,
     });
     return;
@@ -89,21 +90,17 @@ async function handleNessieInit(opts) {
     throw new Error(`Nessie OTP verification did not return a valid API key: ${validation}`);
   }
 
-  const configPath = await writeOpenClawConfig({
-    apiKey: issuedApiKey,
-    configPath: opts.config,
-  });
+  await target.save(issuedApiKey);
   printResult(opts, {
     connected: true,
     status: "connected",
     message: "Connected to Nessie.",
-    configPath,
+    configPath: target.configPath,
   });
 }
 
-async function handleNessieStatus(opts) {
-  const configPath = await resolveOpenClawConfigPath(opts.config);
-  const config = await readJsonFile(configPath);
+async function handleNessieStatus(opts, runtimeConfig) {
+  const { config, configPath } = await openConfig(opts.config, runtimeConfig);
   const server = config?.mcp?.servers?.[MCP_SERVER_NAME];
   const apiKey = resolveApiKeyFromMcpServer(server);
   const endpoint = DEFAULT_MCP_ENDPOINT;
@@ -150,7 +147,8 @@ async function handleNessieStatus(opts) {
 
 function printResult(opts, result) {
   if (opts.json) {
-    console.log(JSON.stringify(result, null, 2));
+    // OpenClaw redirects console logs to stderr in machine-readable mode.
+    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return;
   }
   console.log(result.message);
@@ -253,15 +251,57 @@ function resolveApiKeyFromMcpServer(server) {
   return match[1].trim();
 }
 
-async function writeOpenClawConfig({ apiKey, configPath }) {
-  const resolvedPath = await resolveOpenClawConfigPath(configPath);
-  const { dirname } = await import("node:path");
-  const fs = await import("node:fs/promises");
-  const dir = dirname(resolvedPath);
-  const existing = await readJsonFile(resolvedPath);
-  const next = {
-    ...(existing && typeof existing === "object" ? existing : {}),
-  };
+// Only an explicit --config opts out of OpenClaw's active profile and file format.
+async function openConfig(configPath, runtime) {
+  if (configPath !== undefined) {
+    if (!configPath.trim()) throw new Error("Pass a non-empty --config path.");
+    return {
+      configPath,
+      config: await readJsonFile(configPath),
+      save: (apiKey) => writeExplicitConfig(configPath, apiKey),
+    };
+  }
+
+  if (typeof runtime?.mutateConfigFile === "function") {
+    const sdk = await import("openclaw/plugin-sdk/config-mutation").catch(() => {
+      throw new Error("Cannot load the OpenClaw config SDK. Update OpenClaw or pass --config <path>.");
+    });
+    const { snapshot } = await sdk.readConfigFileSnapshotForWrite();
+    if (!snapshot.valid) {
+      throw new Error(`Invalid OpenClaw config at ${snapshot.path}. Run \`openclaw config validate\`.`);
+    }
+    return {
+      configPath: snapshot.path,
+      config: snapshot.sourceConfig,
+      save: (apiKey) => runtime.mutateConfigFile({
+        base: "source",
+        baseHash: snapshot.hash,
+        afterWrite: { mode: "auto" },
+        mutate(draft, context) {
+          if (context.snapshot.path !== snapshot.path) {
+            throw new Error("OpenClaw profile changed during setup. Run Nessie setup again.");
+          }
+          configureNessie(draft, apiKey);
+        },
+      }),
+    };
+  }
+
+  // Older hosts expose the active config but not its path. Never guess a home directory.
+  if (typeof runtime?.loadConfig === "function" && typeof runtime.writeConfigFile === "function") {
+    return {
+      config: runtime.loadConfig(),
+      async save(apiKey) {
+        const next = { ...runtime.loadConfig() };
+        configureNessie(next, apiKey);
+        await runtime.writeConfigFile(next);
+      },
+    };
+  }
+  throw new Error("Cannot access the active OpenClaw config. Update OpenClaw or pass --config <path>.");
+}
+
+function configureNessie(next, apiKey) {
   const existingPluginEntry = next.plugins?.entries?.[PLUGIN_ID];
   const {
     config: _removedPluginConfig,
@@ -291,13 +331,22 @@ async function writeOpenClawConfig({ apiKey, configPath }) {
       }),
     },
   };
+}
 
-  await fs.mkdir(dir, { recursive: true, mode: 0o700 });
-  const tmp = `${resolvedPath}.tmp`;
-  await fs.writeFile(tmp, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 });
-  await fs.rename(tmp, resolvedPath);
-  await fs.chmod(resolvedPath, 0o600).catch(() => {});
-  return resolvedPath;
+async function writeExplicitConfig(configPath, apiKey) {
+  const { dirname } = await import("node:path");
+  const { randomUUID } = await import("node:crypto");
+  const fs = await import("node:fs/promises");
+  const next = await readJsonFile(configPath);
+  configureNessie(next, apiKey);
+  await fs.mkdir(dirname(configPath), { recursive: true, mode: 0o700 });
+  const tmp = `${configPath}.${randomUUID()}.tmp`;
+  try {
+    await fs.writeFile(tmp, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600, flag: "wx" });
+    await fs.rename(tmp, configPath);
+  } finally {
+    await fs.rm(tmp, { force: true });
+  }
 }
 
 function buildNessieMcpServerConfig({ existing, apiKey }) {
@@ -319,19 +368,16 @@ function buildNessieMcpServerConfig({ existing, apiKey }) {
   };
 }
 
-async function resolveOpenClawConfigPath(value) {
-  if (value) return value;
-  const { join } = await import("node:path");
-  const { homedir } = await import("node:os");
-  return join(homedir(), ".openclaw", "openclaw.json");
-}
-
 async function readJsonFile(filePath) {
   const fs = await import("node:fs/promises");
   try {
     const text = await fs.readFile(filePath, "utf8");
     if (!text.trim()) return {};
-    return JSON.parse(text);
+    const config = JSON.parse(text);
+    if (!config || typeof config !== "object" || Array.isArray(config)) {
+      throw new Error(`Expected an OpenClaw config object at ${filePath}.`);
+    }
+    return config;
   } catch (err) {
     if (err && typeof err === "object" && err.code === "ENOENT") return {};
     if (err instanceof SyntaxError) {
@@ -345,11 +391,7 @@ const plugin = {
   id: PLUGIN_ID,
   name: "Nessie",
   description: "Configure OpenClaw to use the hosted Nessie MCP server.",
-  register(api) {
-    if (registerNessieCli(api)) {
-      api.logger?.info?.(`${PLUGIN_ID}: registered Nessie setup CLI`);
-    }
-  },
+  register: registerNessieCli,
 };
 
 export default plugin;
