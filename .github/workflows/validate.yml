@@ -218,6 +218,9 @@ jobs:
           await fs.rm(tmpDir, { recursive: true });
           NODE
 
+      - name: Test active profile with the oldest supported OpenClaw CLI
+        run: npm exec --yes --ignore-scripts --package=openclaw@2026.4.25 -- node --test test/profile.test.js
+
       - name: Test active profile with the OpenClaw CLI
         run: npm exec --yes --ignore-scripts --package=openclaw@2026.12.8 -- node --test test/profile.test.js
 

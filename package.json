@@ -40,5 +40,8 @@
   },
   "overrides": {
     "@hono/node-server": "^2.1.8"
+  },
+  "devDependencies": {
+    "json5": "^2.2.3"
   }
 }
