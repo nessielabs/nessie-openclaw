@@ -1,6 +1,6 @@
 {
   "surface": "openclaw",
-  "version": "0.1.53",
+  "version": "0.1.54",
   "skillUrl": "https://raw.githubusercontent.com/nessielabs/nessie-openclaw/main/skills/nessie/SKILL.md",
   "updateCommand": "openclaw plugins update @nessielabs/nessie-openclaw"
 }
