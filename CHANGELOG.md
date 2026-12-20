@@ -6,7 +6,12 @@ release is tagged `vX.Y.Z` on the commit that carries that version.
 
 ## 0.1.54 - 2026-12-20
 
-- Skill: update the bundled Nessie guidance.
+- Skill: run a Nessie skill by name without installing it. The agent finds it with `nessie_skill_ls`, loads its validated files with `nessie_skill_installable`, and reports any tool the skill needs that is missing.
+- Skill: install and refresh Nessie skills and bundles in the agent's workspace, or for every agent on the Gateway when asked. The agent previews changes with `nessie_skill_sync_plan` and flags local edits instead of overwriting them.
+- Skill: check synced skills for updates every day by default and ask before applying them. Ask for a one-time install to skip it.
+- Skill: review a skill's failures over a named period, or one failed use, and propose changes before editing.
+- Skill: create a skill from a Nessie suggestion when asked, after checking that no existing skill already covers it.
+- Skill: document Viewer sharing for individual provider folders, meetings, notes and files.
 
 ## 0.1.53 - 2026-12-03
 
