@@ -4,6 +4,12 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.55 - 2026-12-21
+
+- Skill: start questions about one person, company, or project from its wiki page when the user's account has a wiki, then follow the page's cited sources for exact or recent details.
+- Skill: add a section on the wiki: find pages by Type or title with `nessie_ls`, read them with `nessie_cat`, and edit them like contexts, re-reading a page right before changing its body. Field values change only through `nessie_wiki_set`, with the source noted in `comment`.
+- Skill: document `nessie_wiki_types`, `nessie_wiki_enums`, `nessie_wiki_history`, `nessie_wiki_results`, `nessie_wiki_backlinks`, and `nessie_wiki_rebuild`. The agent rebuilds a page only when asked, asks before deleting a page or changing its Type, and points to the Mac app or Mac CLI for setting up Types.
+
 ## 0.1.54 - 2026-12-20
 
 - Skill: run a Nessie skill by name without installing it. The agent finds it with `nessie_skill_ls`, loads its validated files with `nessie_skill_installable`, and reports any tool the skill needs that is missing.

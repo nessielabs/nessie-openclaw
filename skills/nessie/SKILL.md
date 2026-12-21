@@ -1,7 +1,7 @@
 ---
 name: nessie
 description: Search and read the user's Nessie context library, and run or sync their Nessie skills, from OpenClaw through hosted MCP. Use when they ask about prior work, decisions, notes, AI conversations, or saved context, or ask to run, install, or sync a Nessie skill or bundle.
-version: 0.1.54
+version: 0.1.55
 ---
 
 # Nessie for OpenClaw
@@ -368,6 +368,13 @@ Choose the source order from the user's intent, not from a global ranking:
 - Specific files, notes, journals, task logs, and memos should start in the
   relevant source hierarchy. For Obsidian, browse vaults and folders first when
   the user gives a path-like or artifact-like clue.
+- Questions about one person, company, project, engagement, or other noun the
+  user tracks should start with its wiki page when the account has a wiki: the
+  Wiki root appears in `nessie_ls`, or `nessie_grep` returns a `wiki_page` hit.
+  Find the page from that hit or with `nessie_ls` on its Type and `name`, then
+  `nessie_cat` it; one read returns its Field values, Timeline, and cited
+  sources. Follow those citations, or read recent transcripts, when the answer
+  depends on detail newer than the page.
 - Knowledge questions about something the user has researched should use
   contexts for synthesized orientation, then read primary sources when freshness,
   provenance, or deeper detail matters.
@@ -530,6 +537,11 @@ Source types serve different purposes:
   when the user asks a knowledge question. They may be stale, so verify
   freshness by checking the context date against recent activity and primary
   sources when the answer depends on current or exact details.
+- Wiki pages are Nessie's maintained record of one person, company, project,
+  or other noun the user tracks, kept current by the wiki agent and edited by
+  the user. Read the page first for a question about that noun. Like contexts,
+  pages are compiled and can lag, so their cited sources are authoritative for
+  exact or recent claims.
 - Conversation transcripts are ground truth for the user's actual AI
   conversations: words, decisions, and thinking as they happened. Use
   transcripts to verify context claims, fill in details, or when no context
@@ -559,6 +571,8 @@ Source types serve different purposes:
   personal context.
 
 For discovery: browse source roots and hierarchies first.
+For one tracked person, company, or project: read its wiki page, then its cited
+sources.
 For synthesized orientation: read relevant contexts.
 For verification: primary sources are authoritative over contexts. Prefer
 transcripts for claims about what happened in conversations, and notes for
@@ -1544,6 +1558,72 @@ signals and the user's own with `scope`, `type`, `expr`, and `status`
 Create takes `signals`, up to 20 definitions applied together. A refusal names
 the problem, such as an expression that does not compile or a signal another
 one reads; fix the definition rather than retrying it.
+
+## The wiki: nessie_ls, nessie_cat, and nessie_wiki_*
+
+The wiki is a living record of the people, projects, and other nouns the user
+cares about, kept current by a wiki agent and by the user. A page is Nessie's
+most direct account of one of them, so it is a strong starting point whenever a
+question centers on one. Like a context, it is compiled and can lag; its cited
+sources and recent activity are the ground truth.
+
+Every page has one Type, such as Person or Account, and the user defines the
+Types. A Type's Fields hold the page's values, such as an Account's Stage, and
+the page's Markdown body holds the narrative, citing sources as
+`https://nessielabs.com/n/<id>` links. The wiki is the user's own and only
+appears when their account has it.
+
+- `nessie_ls` with no `parentId` lists the Wiki root beside the other roots;
+  `nessie_ls` on the root lists the user's Types, and on a Type lists its pages
+  (pass `name` to find a page by title).
+- `nessie_cat`, `nessie_head`, and `nessie_tail` read a page as Markdown: its
+  Type and Field values as front matter, then the title and body.
+  `nessie_stat` shows its Type and dates.
+- Pages edit like contexts. A Type is the folder its pages live in:
+  `nessie_tee` with a Type's ID as `folderId` creates a page of that Type,
+  `nessie_sed` and `nessie_replace_lines` edit a page body, `nessie_mv` with
+  `name` renames a page and with `to` set to another Type changes its Type, and
+  `nessie_rm` deletes it.
+- `nessie_wiki_types` lists each Type's Fields with their IDs and kinds, plus
+  the page Fields every page has; `nessie_wiki_enums` lists Enum case IDs.
+- `nessie_wiki_set` sets or clears one Field's value; `nessie_wiki_history`
+  lists a Field's past values (or a page's `title` or `body`);
+  `nessie_wiki_results` lists a query Field's current matches;
+  `nessie_wiki_backlinks` lists the pages that link to a page; and
+  `nessie_wiki_rebuild` has the wiki agent rebuild named pages.
+
+Rules:
+
+- **Field values change only through `nessie_wiki_set`.** The front matter
+  `nessie_cat` prints is derived from them, so body edits never match it. Call
+  `nessie_wiki_types` for the Field's ID and kind first. `text` sets a text
+  Field; `json` takes the value for any kind, such as
+  `{"kind":"number","value":"48000"}`, `{"kind":"date","value":"2026-10-30"}`,
+  `{"kind":"enum","enumCaseId":"<id>"}`, `{"kind":"page","pageId":"<id>"}`, or
+  `{"kind":"list","items":[...]}` for a list Field. The service rejects a value
+  that does not fit its Field.
+- **Rebuild only when asked.** `nessie_wiki_rebuild` has the wiki agent rewrite
+  each named page from all of its material, even while the agent is paused,
+  and touches no other page. Use it when the user asks for a page to be rebuilt
+  or brought fully up to date; for a small correction, edit the page instead.
+- **Say where a value came from.** Pass `comment` with the source; every write
+  is kept in the Field's history, as are title and body changes. Cite sources
+  in the body the way existing pages do.
+- **Re-read before editing a body.** The wiki agent writes pages too, and a body
+  edit replaces the whole body without a conflict check, so `nessie_cat` the
+  page right before `nessie_sed` or `nessie_replace_lines` and keep each edit
+  small.
+- **Query Fields, such as a Timeline, are computed.** `nessie_wiki_results`
+  lists their current matches; leave their rules to the user. A row with a
+  `threadNodeId` stands for several messages: an email thread, or one day
+  (`groupDay`) of a text chat. `threadMatchCount` says how many matched, and
+  `groupFirstAt` and `occurredAt` bound when they were sent; read them with
+  `nessie_ls` on the `threadNodeId` with `since` and `until` set to those times.
+- **Ask first** before deleting a page or changing its Type: values of Fields
+  the new Type lacks stay only in history.
+- **Types are set up in the Mac app or the Mac CLI.** Creating or changing
+  Types, Fields, Enums, candidate rules, and templates is not available here;
+  tell the user where to do it.
 
 ## Reading: nessie_cat, nessie_head, nessie_tail
 
