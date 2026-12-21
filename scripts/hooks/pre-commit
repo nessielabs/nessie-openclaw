@@ -12,9 +12,9 @@ cd "$TOPLEVEL"
 STAGED="$(git diff --cached --name-only)"
 
 # Only bump when shipped plugin content changed (the skill, runtime, setup
-# manifest, or ClawHub bundle manifest). Docs-only or CHANGELOG-only commits do
+# manifest, or ClawHub bundle files). Docs-only or CHANGELOG-only commits do
 # not trigger a release.
-if ! echo "$STAGED" | grep -qE '^(skills/|index\.js$|openclaw\.plugin\.json$|\.codex-plugin/)'; then
+if ! echo "$STAGED" | grep -qE '^(skills/|index\.js$|openclaw\.plugin\.json$|\.codex-plugin/|\.mcp\.json$)'; then
   exit 0
 fi
 
@@ -34,7 +34,8 @@ node -e "const fs=require('fs');const p=JSON.parse(fs.readFileSync('.codex-plugi
 node -e "const fs=require('fs');let s=fs.readFileSync('index.js','utf8');s=s.replace(/const PLUGIN_VERSION = \"[^\"]+\";/,'const PLUGIN_VERSION = \"${NEW}\";');fs.writeFileSync('index.js',s);"
 node -e "const fs=require('fs');const f='skills/nessie/SKILL.md';let s=fs.readFileSync(f,'utf8');s=s.replace(/^version: .*$/m,'version: ${NEW}');fs.writeFileSync(f,s);"
 node -e "const fs=require('fs');const f='skill-version.json';const p=JSON.parse(fs.readFileSync(f,'utf8'));p.version='${NEW}';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n');"
-git add package.json openclaw.plugin.json .codex-plugin/plugin.json index.js skills/nessie/SKILL.md skill-version.json
+node -e "const fs=require('fs');const f='package-lock.json';const p=JSON.parse(fs.readFileSync(f,'utf8'));p.version='${NEW}';p.packages[''].version='${NEW}';fs.writeFileSync(f,JSON.stringify(p,null,2)+'\n');"
+git add package.json package-lock.json openclaw.plugin.json .codex-plugin/plugin.json index.js skills/nessie/SKILL.md skill-version.json
 
 # Drop a dated CHANGELOG stub above the newest release, unless the author already
 # wrote one for this version. The bullet is a sensible default derived from what

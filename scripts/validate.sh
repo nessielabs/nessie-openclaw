@@ -17,8 +17,11 @@ required = [
     "package.json",
     "openclaw.plugin.json",
     ".codex-plugin/plugin.json",
+    ".mcp.json",
+    ".clawhubignore",
     "index.js",
     "skills/nessie/SKILL.md",
+    "skills/nessie-setup/SKILL.md",
 ]
 missing = [path for path in required if not (root / path).is_file()]
 if missing:
@@ -33,8 +36,29 @@ package_version = package.get("version")
 if not package_version:
     raise SystemExit("package.json must declare version")
 openclaw = package.get("openclaw", {})
-if openclaw.get("extensions") != ["./index.js"]:
-    raise SystemExit("package.json must declare openclaw.extensions ./index.js")
+# openclaw.extensions decides the release shape. ClawHub refuses it in the
+# bundle-plugin family, so a bundle release leaves it out, together with the
+# index.js that it points to. See "Bundle release" in CONTRIBUTING.md.
+native = "extensions" in openclaw
+if native and openclaw["extensions"] != ["./index.js"]:
+    raise SystemExit("package.json openclaw.extensions must be ./index.js")
+ignored = {
+    line.strip()
+    for line in (root / ".clawhubignore").read_text(encoding="utf-8").splitlines()
+}
+shipped = package.get("files", [])
+if native:
+    if "index.js" in ignored or "index.js" not in shipped:
+        raise SystemExit("a native release must ship index.js")
+    if "@modelcontextprotocol/sdk" not in package.get("dependencies", {}):
+        raise SystemExit("a native release must declare its runtime dependencies")
+else:
+    if "index.js" not in ignored or "index.js" in shipped:
+        raise SystemExit("a bundle release must not ship index.js")
+    if package.get("dependencies"):
+        raise SystemExit("a bundle release must not declare runtime dependencies")
+    if ".mcp.json" in ignored or ".mcp.json" not in shipped:
+        raise SystemExit("a bundle release must ship .mcp.json")
 if not openclaw.get("compat", {}).get("pluginApi"):
     raise SystemExit("package.json must declare openclaw.compat.pluginApi")
 
@@ -60,8 +84,7 @@ if "endpoint" in manifest.get("configSchema", {}).get("properties", {}):
     raise SystemExit("openclaw.plugin.json must not expose an endpoint config override")
 
 # ClawHub publishes this package in its bundle-plugin family, which requires a
-# bundle manifest. OpenClaw still loads the plugin natively through
-# package.json openclaw.extensions, so this file only identifies the package.
+# bundle manifest.
 bundle_path = ".codex-plugin/plugin.json"
 bundle = json.loads((root / bundle_path).read_text(encoding="utf-8"))
 # ClawHub derives the runtime id from this name. OpenClaw refuses an update
@@ -73,10 +96,36 @@ if bundle.get("version") != package_version:
 if bundle.get("skills") != "./skills/":
     raise SystemExit(f"{bundle_path} must load ./skills/")
 for forbidden in ["mcpServers", "apps", "hooks"]:
+    # The MCP server lives in .mcp.json, which OpenClaw reads by default.
     if forbidden in bundle:
         raise SystemExit(f"{bundle_path} must not declare {forbidden}")
-if ".codex-plugin" not in package.get("files", []):
+if ".codex-plugin" not in shipped:
     raise SystemExit("package.json files must include .codex-plugin")
+
+# A saved mcp.servers.nessie entry replaces this one by name, so connections
+# made by the setup commands keep their own key. No secret belongs here.
+mcp_config = json.loads((root / ".mcp.json").read_text(encoding="utf-8"))
+if mcp_config != {
+    "mcpServers": {
+        "nessie": {
+            "transport": "streamable-http",
+            "url": "https://mcp.nessielabs.com/mcp?client=openclaw",
+            "auth": "oauth",
+        }
+    }
+}:
+    raise SystemExit(".mcp.json must declare only the hosted Nessie server with OAuth")
+
+setup_skill = (root / "skills/nessie-setup/SKILL.md").read_text(encoding="utf-8")
+for needle in [
+    "name: nessie-setup",
+    "openclaw mcp add nessie",
+    "https://mcp.nessielabs.com/mcp?client=openclaw",
+    "openclaw mcp login nessie",
+    "openclaw plugins update nessie-openclaw",
+]:
+    if needle not in setup_skill:
+        raise SystemExit(f"skills/nessie-setup/SKILL.md must mention {needle}")
 
 runtime = (root / "index.js").read_text(encoding="utf-8")
 runtime_version = re.search(r'const\s+PLUGIN_VERSION\s*=\s*"([^"]+)"', runtime)
@@ -132,7 +181,7 @@ if pointer.get("version") != package_version:
     raise SystemExit("skill-version.json version must match package.json version")
 if pointer.get("skillUrl") != "https://raw.githubusercontent.com/nessielabs/nessie-openclaw/main/skills/nessie/SKILL.md":
     raise SystemExit("skill-version.json skillUrl must point at the published SKILL.md")
-if pointer.get("updateCommand") != "openclaw plugins update @nessielabs/nessie-openclaw":
+if pointer.get("updateCommand") != "openclaw plugins update nessie-openclaw":
     raise SystemExit("skill-version.json updateCommand must be the plugin update command")
 for needle in [
     "nessie_skill_analytics_overview",
@@ -191,7 +240,17 @@ for forbidden in [
         raise SystemExit(f"skills/nessie/SKILL.md must not authorize unconfirmed writes: {forbidden}")
 
 readme = (root / "README.md").read_text(encoding="utf-8")
-for needle in ["openclaw plugins install", "openclaw nessie init", "openclaw nessie status", "hosted MCP server", "https://mcp.nessielabs.com/mcp?client=openclaw"]:
+readme_needles = [
+    "openclaw plugins install",
+    "openclaw plugins update nessie-openclaw",
+    "hosted MCP server",
+    "https://mcp.nessielabs.com/mcp?client=openclaw",
+]
+if native:
+    readme_needles += ["openclaw nessie init", "openclaw nessie status"]
+else:
+    readme_needles += ["openclaw mcp add nessie", "openclaw mcp login nessie"]
+for needle in readme_needles:
     if needle not in readme:
         raise SystemExit(f"README.md must mention {needle}")
 for forbidden in ["NESSIE_API_KEY", "--api-key"]:

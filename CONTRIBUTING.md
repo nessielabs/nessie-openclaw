@@ -13,8 +13,8 @@ Run `npm install` once after cloning. Its `prepare` script points
 
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 When you stage a change to shipped plugin content (`skills/`, `index.js`,
-`openclaw.plugin.json`, or `.codex-plugin/`), the pre-commit hook auto-bumps the
-**patch** version and keeps the six locations `scripts/validate.sh` enforces in
+`openclaw.plugin.json`, `.codex-plugin/`, or `.mcp.json`), the pre-commit hook
+auto-bumps the **patch** version and keeps the six locations `scripts/validate.sh` enforces in
 lockstep:
 
 1. `package.json` - `"version"`
@@ -30,16 +30,33 @@ You do not bump these by hand for a normal change.
 commit. The hook sees `package.json` already staged and leaves your value alone
 (including the other five files, so set them yourself to match).
 
-## The ClawHub bundle manifest
+## Bundle release
 
-ClawHub lists this package in its `bundle-plugin` family, does not allow a
-family change, and requires a bundle manifest for every new version in it.
-`.codex-plugin/plugin.json` is that manifest. Its `name` must stay
-`nessie-openclaw`, because ClawHub derives the plugin's runtime id from it.
+ClawHub lists this package in its `bundle-plugin` family. It refuses packages
+in that family that declare `openclaw.extensions`, and only its maintainers can
+change a package's family. Until they move this one to `code-plugin`, releases
+are bundles:
 
-OpenClaw does not load the plugin through this file. `package.json`
-`openclaw.extensions` makes it a native plugin, which takes precedence, so
-runtime behavior belongs in `openclaw.plugin.json` and `index.js`.
+- `.codex-plugin/plugin.json` is the bundle manifest. Its `name` must stay
+  `nessie-openclaw`, because ClawHub derives the plugin's runtime id from it.
+- `.mcp.json` declares the hosted server. A user's own `mcp.servers.nessie`
+  entry replaces it, so existing connections are untouched.
+- `skills/nessie-setup` explains how to connect without the setup commands. It
+  is maintained here and is not part of the skill sync.
+- `index.js` still holds the `openclaw nessie` commands and CI still tests them,
+  but `.clawhubignore` keeps the file out of the release.
+
+To bring the setup commands back once the family is `code-plugin`:
+
+1. In `package.json`, add `"extensions": ["./index.js"]` under `openclaw`, move
+   `devDependencies` back to `dependencies`, add `index.js` to `files`, and set
+   `minGatewayVersion` back to `2026.4.25`.
+2. Remove `index.js` from `.clawhubignore`.
+3. Remove `skills/nessie-setup` and `.mcp.json`, with their checks in
+   `scripts/validate.sh`, and restore the `openclaw nessie` steps in `README.md`.
+4. Publish with `--family code-plugin`.
+
+`scripts/validate.sh` reads `openclaw.extensions` to decide which shape to check.
 
 ## The CHANGELOG is auto-stubbed
 

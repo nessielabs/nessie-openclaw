@@ -11,6 +11,10 @@ CONTRIBUTING.md
 scripts/hooks/
 package-lock.json
 
+# Native setup commands, left out while ClawHub lists this package as a bundle.
+# See "Bundle release" in CONTRIBUTING.md.
+index.js
+
 # Generated locally by scripts/validate.sh
 reports/
 
