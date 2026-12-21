@@ -1,7 +1,7 @@
 ---
 name: nessie
 description: Search and read the user's Nessie context library, and run or sync their Nessie skills, from OpenClaw through hosted MCP. Use when they ask about prior work, decisions, notes, AI conversations, or saved context, or ask to run, install, or sync a Nessie skill or bundle.
-version: 0.1.57
+version: 0.1.58
 ---
 
 # Nessie for OpenClaw
@@ -28,26 +28,25 @@ fetch fails, skip the check and continue.
 
 If the remote version is newer, tell the user an updated Nessie skill is
 available and, with their agreement, run
-`openclaw plugins update @nessielabs/nessie-openclaw` (or the matching
-`openclaw skills update` for a ClawHub skill install). Do not download or
-overwrite the plugin files yourself — the host command owns the install. If
-the user declines, do not mention the update again until the remote version
-changes. The MCP connector updates itself server-side and never needs this
-check.
+`openclaw plugins update nessie-openclaw` (or the matching
+`openclaw skills update` for a ClawHub skill install). Use the plugin id, not
+the package name, which OpenClaw does not match for ClawHub installs. If
+OpenClaw says the update needs capability consent, tell the user what is new
+and ask before running the command again with `--accept-capabilities`. Do not
+download or overwrite the plugin files yourself — the host command owns the
+install. If the user declines, do not mention the update again until the remote
+version changes. The MCP connector updates itself server-side and never needs
+this check.
 
 ## Authentication Failures
 
-If Nessie tool calls fail with an authentication or entitlement error, tell the
-user to run:
+If Nessie tools are missing or fail with an authentication error, follow the
+`nessie-setup` skill that ships with this plugin. It connects or reconnects
+Nessie through OpenClaw's own browser sign-in. Do not ask the user for an
+existing Nessie API key or tell them to configure one manually.
 
-```bash
-openclaw nessie init --email <email>
-openclaw nessie init --email <email> --code <code>
-```
-
-Do not ask the user for an existing Nessie API key or tell them to configure
-one manually. Do not ask the user to run a device-code login flow for this
-plugin.
+An entitlement error means the user's account needs a Nessie plan or trial.
+Tell them so; signing in again will not fix it.
 
 ## Nessie Skill Sync
 
@@ -1588,6 +1587,7 @@ appears when their account has it.
   the page Fields every page has; `nessie_wiki_enums` lists Enum case IDs.
 - `nessie_wiki_set` sets or clears one Field's value; `nessie_wiki_history`
   lists a Field's past values (or a page's `title` or `body`);
+  `nessie_wiki_history_delete` erases one entry from a Field's history;
   `nessie_wiki_results` lists a query Field's current matches;
   `nessie_wiki_backlinks` lists the pages that link to a page; and
   `nessie_wiki_rebuild` has the wiki agent rebuild named pages.
@@ -1621,6 +1621,12 @@ Rules:
   `nessie_ls` on the `threadNodeId` with `since` and `until` set to those times.
 - **Ask first** before deleting a page or changing its Type: values of Fields
   the new Type lacks stay only in history.
+- **Erase history only when asked.** `nessie_wiki_history_delete` erases one
+  entry from a Field's history for good. Erasing the newest entry makes the
+  previous one current again, or leaves the Field empty, so to correct a value
+  use `nessie_wiki_set` instead. Show the user the exact entry (its value, who
+  wrote it and when) and erase it only after they confirm. Title and body
+  history cannot be erased.
 - **Types are set up in the Mac app or the Mac CLI.** Creating or changing
   Types, Fields, Enums, candidate rules, and templates is not available here;
   tell the user where to do it.

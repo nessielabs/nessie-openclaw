@@ -4,6 +4,10 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.58 - 2026-12-21
+
+- Skill: update the bundled Nessie guidance.
+
 ## 0.1.57 - 2026-12-21
 
 - Packaging: publish as a skill and MCP bundle, because ClawHub no longer accepts plugin code in this package's listing. Saved Nessie connections are untouched and keep working after the update.
