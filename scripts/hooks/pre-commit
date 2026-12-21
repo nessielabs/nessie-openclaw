@@ -12,9 +12,9 @@ cd "$TOPLEVEL"
 STAGED="$(git diff --cached --name-only)"
 
 # Only bump when shipped plugin content changed (the skill, runtime, setup
-# manifest, or ClawHub bundle manifest). Docs-only or CHANGELOG-only commits do
+# manifest, or ClawHub bundle files). Docs-only or CHANGELOG-only commits do
 # not trigger a release.
-if ! echo "$STAGED" | grep -qE '^(skills/|index\.js$|openclaw\.plugin\.json$|\.codex-plugin/)'; then
+if ! echo "$STAGED" | grep -qE '^(skills/|index\.js$|openclaw\.plugin\.json$|\.codex-plugin/|\.mcp\.json$)'; then
   exit 0
 fi
 
