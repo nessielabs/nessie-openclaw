@@ -1,0 +1,13 @@
+{
+  "name": "nessie-openclaw",
+  "version": "0.1.56",
+  "description": "OpenClaw setup helper and skill guidance for the hosted Nessie MCP server.",
+  "author": {
+    "name": "Nessie Labs",
+    "url": "https://nessielabs.com"
+  },
+  "homepage": "https://nessielabs.com",
+  "repository": "https://github.com/nessielabs/nessie-openclaw",
+  "license": "MIT-0",
+  "skills": "./skills/"
+}
