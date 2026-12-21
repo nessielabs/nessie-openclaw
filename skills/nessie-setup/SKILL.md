@@ -5,8 +5,18 @@ description: Connect or reconnect OpenClaw to the user's Nessie account, or upda
 
 # Connect OpenClaw to Nessie
 
-This release of the plugin has no `openclaw nessie` commands. Where the
-`nessie` skill says to run `openclaw nessie init`, follow this skill instead.
+## Replaced instructions
+
+The `nessie` skill still gives commands that do not work in this release. This
+skill takes precedence wherever the two differ:
+
+- **"Authentication Failures":** never run or suggest
+  `openclaw nessie init --email <email>`, with or without `--code <code>`, or
+  `openclaw nessie status`. The commands are not in this release. Follow
+  "Connect" below.
+- **"Skill Updates":** do not run
+  `openclaw plugins update @nessielabs/nessie-openclaw`. Follow "Update the
+  plugin" below.
 
 ## Check the connection
 
