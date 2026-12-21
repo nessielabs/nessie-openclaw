@@ -1,8 +1,8 @@
 {
   "name": "@nessielabs/nessie-openclaw",
-  "version": "0.1.56",
+  "version": "0.1.57",
   "type": "module",
-  "description": "OpenClaw setup helper and skill guidance for hosted Nessie MCP.",
+  "description": "Nessie skill and hosted MCP connection for OpenClaw.",
   "license": "MIT-0",
   "homepage": "https://nessielabs.com",
   "repository": {
@@ -10,9 +10,9 @@
     "url": "https://github.com/nessielabs/nessie-openclaw.git"
   },
   "files": [
-    "index.js",
-    "openclaw.plugin.json",
     ".codex-plugin",
+    ".mcp.json",
+    "openclaw.plugin.json",
     "skills",
     "scripts",
     "README.md",
@@ -23,16 +23,13 @@
     "validate": "bash scripts/validate.sh",
     "prepare": "git rev-parse --git-dir > /dev/null 2>&1 && git config core.hooksPath scripts/hooks || true"
   },
-  "dependencies": {
+  "devDependencies": {
     "@modelcontextprotocol/sdk": "^1.32.1"
   },
   "openclaw": {
-    "extensions": [
-      "./index.js"
-    ],
     "compat": {
       "pluginApi": ">=2026.4.25",
-      "minGatewayVersion": "2026.4.25"
+      "minGatewayVersion": "2026.6.1"
     },
     "build": {
       "openclawVersion": "2026.4.25",

@@ -1,12 +1,12 @@
 # Nessie OpenClaw
 
-Nessie OpenClaw is the public native OpenClaw plugin for connecting an
-OpenClaw agent to a user's Nessie context library.
+Nessie OpenClaw is the public OpenClaw plugin for connecting an OpenClaw agent
+to a user's Nessie context library.
 
-The plugin provides a native OpenClaw setup command and bundled skill guidance
-for Nessie's hosted MCP server. Setup writes `mcp.servers.nessie` into
-OpenClaw config so OpenClaw's MCP client can discover the hosted Nessie tools
-directly from `https://mcp.nessielabs.com/mcp?client=openclaw`.
+It is published on ClawHub as a bundle: the Nessie skill, a setup skill, and the
+address of Nessie's hosted MCP server. After you sign in, OpenClaw's MCP client
+discovers the hosted Nessie tools directly from
+`https://mcp.nessielabs.com/mcp?client=openclaw`.
 
 The `client=openclaw` marker uses the same hosted MCP route as every other
 Nessie connector. It only provides a bounded client-surface label for usage
@@ -14,7 +14,7 @@ telemetry.
 
 ## Install
 
-Once published to ClawHub:
+This release needs OpenClaw 2026.6.1 or later.
 
 ```bash
 openclaw plugins install clawhub:@nessielabs/nessie-openclaw
@@ -28,39 +28,44 @@ openclaw plugins install --link .
 openclaw plugins enable nessie-openclaw
 ```
 
-Restart the OpenClaw gateway/session after installation so the setup CLI and
-bundled skill instructions are loaded.
+Newer OpenClaw releases stop and ask you to approve what a plugin adds. This one
+adds the two skills and the hosted Nessie server. After reviewing them, run the
+same command again with `--accept-capabilities`.
 
-## OpenClaw Chat Setup
+Restart the OpenClaw gateway/session after installation so the bundled skills
+are loaded.
 
-After installing the plugin, connect OpenClaw to your Nessie account with an
-email verification code.
+## Connect to Nessie
 
-Ask OpenClaw to run:
-
-```bash
-openclaw nessie init --email user@example.com
-```
-
-Check your email for the 6-digit Nessie code, then ask OpenClaw to run:
+Save the hosted server with browser sign-in, then sign in:
 
 ```bash
-openclaw nessie init --email user@example.com --code 123456
-openclaw nessie status
+openclaw mcp add nessie --url "https://mcp.nessielabs.com/mcp?client=openclaw" --transport streamable-http --auth oauth --no-probe
+openclaw mcp login nessie
 ```
 
-`init --email` asks Nessie to send a one-time verification code. `init --email
---code` exchanges the verified code for a Nessie agent API key and writes a
-root MCP server entry to the OpenClaw config file with owner-only file
-permissions.
+Open the URL that `login` prints, sign in to Nessie, and approve access. If your
+browser is on another device, follow the command's output to finish with the code
+from the address of the last page. OpenClaw stores the sign-in in its own state
+folder.
 
-The verified OTP flow stores the bearer key in the local OpenClaw config file
-in plaintext with `0600` permissions so OpenClaw can use the hosted MCP server
-without extra shell setup.
+You can also ask OpenClaw to connect Nessie, and it will follow the setup skill.
 
-The Nessie backend remains authoritative for access control. The API key maps
-to a Nessie user server-side and each MCP request is still checked against the
-user's Pro/trial entitlement.
+### If you connected with an earlier release
+
+Releases up to 0.1.51 connected with `openclaw nessie init`. That command and
+`openclaw nessie status` are not in this release. Your saved connection is
+separate from the plugin and keeps working after the update. If it ever stops
+working, switch it to browser sign-in:
+
+```bash
+openclaw mcp configure nessie --auth oauth
+openclaw mcp login nessie
+```
+
+The Nessie backend remains authoritative for access control. Each sign-in
+or saved key maps to a Nessie user server-side, and each MCP request is still
+checked against the user's Pro/trial entitlement.
 
 ## Agent Behavior
 
@@ -82,8 +87,11 @@ MCP server after setup.
 Future releases can be picked up with:
 
 ```bash
-openclaw plugins update @nessielabs/nessie-openclaw
+openclaw plugins update nessie-openclaw
 ```
+
+Updating from 0.1.51 or earlier can ask for the same approval, because the setup
+skill and the hosted server are new.
 
 ## Validate
 

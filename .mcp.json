@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "nessie": {
+      "transport": "streamable-http",
+      "url": "https://mcp.nessielabs.com/mcp?client=openclaw",
+      "auth": "oauth"
+    }
+  }
+}

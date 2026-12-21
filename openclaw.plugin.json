@@ -1,8 +1,8 @@
 {
   "id": "nessie-openclaw",
   "name": "Nessie",
-  "description": "OpenClaw setup helper and skill guidance for the hosted Nessie MCP server.",
-  "version": "0.1.56",
+  "description": "Nessie skill and hosted MCP connection for OpenClaw.",
+  "version": "0.1.57",
   "skills": [
     "skills/nessie"
   ],

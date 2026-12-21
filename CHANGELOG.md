@@ -4,6 +4,14 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.57 - 2026-12-21
+
+- Packaging: publish as a skill and MCP bundle, because ClawHub no longer accepts plugin code in this package's listing. Saved Nessie connections are untouched and keep working after the update.
+- Setup: connect with OpenClaw's own browser sign-in, `openclaw mcp add nessie` and `openclaw mcp login nessie`. The new `nessie-setup` skill walks through it. `openclaw nessie init` and `openclaw nessie status` are not in this release.
+- Setup: require OpenClaw 2026.6.1 or later, the first release with that sign-in. Older hosts stay on the version they have.
+- Setup: newer OpenClaw releases ask for a one-time approval when updating, because the setup skill and the hosted Nessie server are new. Run the update again with `--accept-capabilities` after reviewing them.
+- Updates: use `openclaw plugins update nessie-openclaw`. The command given before used the package name, which OpenClaw does not match for ClawHub installs.
+
 ## 0.1.56 - 2026-12-21
 
 - Packaging: add the bundle manifest that ClawHub now requires (`.codex-plugin/plugin.json`), so new versions can be published there again. OpenClaw still loads this as a native plugin, and the `openclaw nessie` commands and bundled skill are unchanged.
