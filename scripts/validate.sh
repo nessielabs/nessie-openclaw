@@ -16,6 +16,7 @@ required = [
     "LICENSE",
     "package.json",
     "openclaw.plugin.json",
+    ".codex-plugin/plugin.json",
     "index.js",
     "skills/nessie/SKILL.md",
 ]
@@ -57,6 +58,25 @@ if "endpoint" in manifest.get("uiHints", {}):
     raise SystemExit("openclaw.plugin.json must not expose an endpoint UI override")
 if "endpoint" in manifest.get("configSchema", {}).get("properties", {}):
     raise SystemExit("openclaw.plugin.json must not expose an endpoint config override")
+
+# ClawHub publishes this package in its bundle-plugin family, which requires a
+# bundle manifest. OpenClaw still loads the plugin natively through
+# package.json openclaw.extensions, so this file only identifies the package.
+bundle_path = ".codex-plugin/plugin.json"
+bundle = json.loads((root / bundle_path).read_text(encoding="utf-8"))
+# ClawHub derives the runtime id from this name. OpenClaw refuses an update
+# whose runtime id differs from the installed plugin id.
+if bundle.get("name") != manifest["id"]:
+    raise SystemExit(f"{bundle_path} name must match openclaw.plugin.json id")
+if bundle.get("version") != package_version:
+    raise SystemExit(f"{bundle_path} version must match package.json version")
+if bundle.get("skills") != "./skills/":
+    raise SystemExit(f"{bundle_path} must load ./skills/")
+for forbidden in ["mcpServers", "apps", "hooks"]:
+    if forbidden in bundle:
+        raise SystemExit(f"{bundle_path} must not declare {forbidden}")
+if ".codex-plugin" not in package.get("files", []):
+    raise SystemExit("package.json files must include .codex-plugin")
 
 runtime = (root / "index.js").read_text(encoding="utf-8")
 runtime_version = re.search(r'const\s+PLUGIN_VERSION\s*=\s*"([^"]+)"', runtime)

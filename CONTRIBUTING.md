@@ -12,20 +12,34 @@ Run `npm install` once after cloning. Its `prepare` script points
 ## Versioning is automatic
 
 This project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
-When you stage a change to shipped plugin content (`skills/`, `index.js`, or
-`openclaw.plugin.json`), the pre-commit hook auto-bumps the **patch** version and
-keeps the four locations `scripts/validate.sh` enforces in lockstep:
+When you stage a change to shipped plugin content (`skills/`, `index.js`,
+`openclaw.plugin.json`, or `.codex-plugin/`), the pre-commit hook auto-bumps the
+**patch** version and keeps the six locations `scripts/validate.sh` enforces in
+lockstep:
 
 1. `package.json` - `"version"`
 2. `openclaw.plugin.json` - `"version"`
-3. `index.js` - `const PLUGIN_VERSION = "..."`
-4. `skills/nessie/SKILL.md` - the `version:` frontmatter field
+3. `.codex-plugin/plugin.json` - `"version"`
+4. `index.js` - `const PLUGIN_VERSION = "..."`
+5. `skills/nessie/SKILL.md` - the `version:` frontmatter field
+6. `skill-version.json` - `"version"`
 
 You do not bump these by hand for a normal change.
 
 **Minor or major bumps:** stage a hand-edited `package.json` version in your
 commit. The hook sees `package.json` already staged and leaves your value alone
-(including the other three files, so set them yourself to match).
+(including the other five files, so set them yourself to match).
+
+## The ClawHub bundle manifest
+
+ClawHub lists this package in its `bundle-plugin` family, does not allow a
+family change, and requires a bundle manifest for every new version in it.
+`.codex-plugin/plugin.json` is that manifest. Its `name` must stay
+`nessie-openclaw`, because ClawHub derives the plugin's runtime id from it.
+
+OpenClaw does not load the plugin through this file. `package.json`
+`openclaw.extensions` makes it a native plugin, which takes precedence, so
+runtime behavior belongs in `openclaw.plugin.json` and `index.js`.
 
 ## The CHANGELOG is auto-stubbed
 
