@@ -1,7 +1,7 @@
 ---
 name: nessie
 description: Search and read the user's Nessie context library, and run or sync their Nessie skills, from OpenClaw through hosted MCP. Use when they ask about prior work, decisions, notes, AI conversations, or saved context, or ask to run, install, or sync a Nessie skill or bundle.
-version: 0.1.55
+version: 0.1.56
 ---
 
 # Nessie for OpenClaw

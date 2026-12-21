@@ -4,6 +4,10 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.56 - 2026-12-21
+
+- Packaging: add the bundle manifest that ClawHub now requires (`.codex-plugin/plugin.json`), so new versions can be published there again. OpenClaw still loads this as a native plugin, and the `openclaw nessie` commands and bundled skill are unchanged.
+
 ## 0.1.55 - 2026-12-21
 
 - Skill: start questions about one person, company, or project from its wiki page when the user's account has a wiki, then follow the page's cited sources for exact or recent details.
