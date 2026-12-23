@@ -1,7 +1,7 @@
 ---
 name: nessie
 description: Search and read the user's Nessie context library, and run or sync their Nessie skills, from OpenClaw through hosted MCP. Use when they ask about prior work, decisions, notes, AI conversations, or saved context, or ask to run, install, or sync a Nessie skill or bundle.
-version: 0.1.58
+version: 0.1.59
 ---
 
 # Nessie for OpenClaw
@@ -1378,6 +1378,9 @@ started) without its body — to size or inspect a node before reading or listin
 it.
 
 ## Searching: nessie_grep
+
+An AI message hit can include `sessionId`. Use it with `nessie_cat` to read
+the surrounding conversation. The hit ID still identifies the matching message.
 
 Use `nessie_grep` when you have a concrete query; use `nessie_ls` first for
 source discovery or named navigation. It returns text blocks — one per hit, a
