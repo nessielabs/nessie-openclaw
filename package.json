@@ -1,6 +1,6 @@
 {
   "name": "@nessielabs/nessie-openclaw",
-  "version": "0.1.58",
+  "version": "0.1.59",
   "type": "module",
   "description": "Nessie skill and hosted MCP connection for OpenClaw.",
   "license": "MIT-0",

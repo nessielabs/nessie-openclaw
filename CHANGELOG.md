@@ -4,6 +4,10 @@ All notable changes to `@nessielabs/nessie-openclaw` are documented here. This
 project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html); each
 release is tagged `vX.Y.Z` on the commit that carries that version.
 
+## 0.1.59 - 2026-12-23
+
+- Skill: when a nessie_grep hit on an AI message includes sessionId, use it with nessie_cat to read the surrounding conversation. The hit ID still identifies the matching message.
+
 ## 0.1.58 - 2026-12-21
 
 - Skill: update with `openclaw plugins update nessie-openclaw`. The skill used to give the package name, which OpenClaw does not match for ClawHub installs. If OpenClaw asks for capability consent, the agent says what is new and asks before accepting.
