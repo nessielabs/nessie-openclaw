@@ -99,6 +99,7 @@ jobs:
       - name: Smoke-test MCP config merge
         run: |
           node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
           import fs from "node:fs/promises";
           import os from "node:os";
           import path from "node:path";
@@ -152,6 +153,9 @@ jobs:
           const originalFetch = globalThis.fetch;
           globalThis.fetch = async (url, init = {}) => {
             const body = JSON.parse(init.body || "{}");
+            if (String(url).endsWith("/auth/otp/verify")) {
+              assert.equal(body.code, "00123456");
+            }
             const result = String(url).endsWith("/auth/otp/verify")
               ? { api_key: "sk_nes_v1_rotated" }
               : body.method === "initialize"
@@ -183,9 +187,13 @@ jobs:
             },
           });
           await cliRegistrar({ program });
-          await program.children.get("nessie").children.get("init").actionFn({
+          const setup = program.children.get("nessie").children.get("init").actionFn;
+          for (const code of ["123456", "1234567a", "123456789"]) {
+            await assert.rejects(setup({ email: "user@example.com", code }), /must be 8 digits/);
+          }
+          await setup({
             email: "user@example.com",
-            code: "123456",
+            code: "00123456",
             config: configPath,
             json: true,
           });

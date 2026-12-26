@@ -1,6 +1,6 @@
 {
   "name": "nessie-openclaw",
-  "version": "0.1.59",
+  "version": "0.1.60",
   "description": "Nessie skill and hosted MCP connection for OpenClaw.",
   "author": {
     "name": "Nessie Labs",

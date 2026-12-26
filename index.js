@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const PLUGIN_ID = "nessie-openclaw";
-const PLUGIN_VERSION = "0.1.59";
+const PLUGIN_VERSION = "0.1.60";
 const MCP_SERVER_NAME = "nessie";
 const DEFAULT_MCP_ENDPOINT = "https://mcp.nessielabs.com/mcp?client=openclaw";
 const DEFAULT_SETUP_BASE_URL = "https://nessie-notes-go-843813578359.us-west1.run.app";
@@ -23,7 +23,7 @@ function registerNessieCli(api) {
       .command("init")
       .description("Connect OpenClaw to Nessie with email OTP")
       .option("--email <email>", "Nessie account email for OTP setup")
-      .option("--code <code>", "6-digit OTP code sent by Nessie")
+      .option("--code <code>", "8-digit OTP code sent by Nessie")
       .option("--config <path>", "OpenClaw config path")
       .option("--json", "Print machine-readable JSON")
       .action(async (opts) => {
@@ -59,10 +59,10 @@ async function handleNessieInit(opts) {
 
   const baseUrl = DEFAULT_SETUP_BASE_URL;
   if (codeWasProvided && !code) {
-    throw new Error("Pass a non-empty 6-digit OTP code, or omit --code to request a new code.");
+    throw new Error("Pass a non-empty 8-digit OTP code, or omit --code to request a new code.");
   }
-  if (code && !/^\d{6}$/.test(code)) {
-    throw new Error("Nessie OTP codes must be 6 digits.");
+  if (code && !/^\d{8}$/.test(code)) {
+    throw new Error("Nessie OTP codes must be 8 digits.");
   }
   if (!code) {
     await postSetupJson(`${baseUrl}/auth/otp/start`, {
@@ -72,7 +72,7 @@ async function handleNessieInit(opts) {
     printResult(opts, {
       connected: false,
       status: "otp_sent",
-      message: "Check your email for a 6-digit code, then run `openclaw nessie init --email <email> --code <code>`.",
+      message: "Check your email for an 8-digit code, then run `openclaw nessie init --email <email> --code <code>`.",
       email,
     });
     return;
